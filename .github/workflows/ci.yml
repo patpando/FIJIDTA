@@ -21,21 +21,33 @@ jobs:
       - run: pytest -v --ignore=tests/golden
 
   golden:
-    # Runs FIJIDTAcc headless in Fiji. Only runs once golden cases are committed.
-    if: hashFiles('tests/golden/data/**/expected.csv') != ''
+    # Runs FIJIDTAcc headless in Fiji. Steps are skipped until golden cases are committed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - id: cases
+        run: |
+          if ls tests/golden/data/*/expected.csv >/dev/null 2>&1; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No golden cases yet; skipping FIJIDTAcc run."
+          fi
+      - if: steps.cases.outputs.present == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -e ".[dev]"
+      - if: steps.cases.outputs.present == 'true'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
       - name: Download Fiji
+        if: steps.cases.outputs.present == 'true'
         run: |
           curl -fsSL -o fiji.zip https://downloads.imagej.net/fiji/latest/fiji-latest-linux64-jdk.zip \
             || curl -fsSL -o fiji.zip https://downloads.imagej.net/fiji/latest/fiji-linux64.zip
           unzip -q fiji.zip -d "$HOME"
           exe=$(find "$HOME" -maxdepth 2 \( -name 'ImageJ-linux64' -o -name 'fiji-linux-x64' \) | head -1)
           echo "FIJI_EXE=$exe" >> "$GITHUB_ENV"
-      - run: xvfb-run -a pytest -v tests/golden
+      - if: steps.cases.outputs.present == 'true'
+        run: xvfb-run -a pytest -v tests/golden
