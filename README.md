@@ -1,5 +1,9 @@
 # Fiji Derivative Threshold Analysis for centered circles (FIJIDTAcc)
 
+> **Repository layout.** The FIJIDTAcc macro now lives in [`fiji/`](fiji/). The [`ebmn`](ebmn/) Python package
+> adds CNN detection, a shared CSV format between stages and a headless way to run FIJIDTAcc; see
+> [CLAUDE.md](CLAUDE.md) for an overview. Running the macro from Fiji with its dialogs works exactly as before.
+
 Extranuclear DNA bodies are cellular structures containing DNA that are separate from the primary nucleus and surrounded by a nuclear envelope. Extranuclear DNA bodies arise in mammalian cells primarily during mitosis and are called micronuclei (MN). MN have been extensively studied as they are frequently observed in human cancer cells, and their presence correlates with DNA damage and/or aberrant chromosome segregation. Similar to human cancer cells, the model eukaryote Tetrahymena thermophila produces extranuclear DNA bodies, called chromatin extrusion bodies (EBs). EBs are structurally similar to MN and are also correlated with DNA damage and chromatin disruptions. Importantly, the molecular processes that produce and govern EB fate in Tetrahymena are not fully understood. Currently, the quantification of MN and EBs is primarily achieved by calculating their frequency and/or manually outlining their shape to measure area. Although useful, manual outlining is time-consuming, difficult to reproduce, and prone to human bias. To overcome these limitations, we propose a semi-automated method of measuring an EB’s area: FIJI derivative threshold analysis for centered circles (FIJIDTAcc). This method is reproducible and robust across microscope modalities, enabling the scientific community to more accurately compare the sizes of extranuclear DNA bodies across experiments and biological systems.
 
 # User Manual
@@ -21,7 +25,7 @@ If FIJI is not already installed, go to Fiji Downloads (https://imagej.net/softw
 
 FIJIDTAcc can be opened through the FIJI UI by going to file, then clicking open (or pressing Ctrl+O) and choosing the file. FIJIDTAcc can also be dragged and dropped from the files window to the gray bar in the GUI. The opened window with the code should have a “Run” button at the top or bottom.
 
-Download the FIJIDTAcc script by going to: (https://github.com/patpando/FIJIDTA/blob/main/20250511_FIJIDTAccV1A.ijm)
+Download the FIJIDTAcc script by going to: (https://github.com/patpando/FIJIDTA/blob/main/fiji/20250511_FIJIDTAccV1A.ijm)
 
 # Step 2:
  <img width="975" height="236" alt="image" src="https://github.com/user-attachments/assets/52e587b8-9e15-4f88-847b-23d2fa6acdc4" />

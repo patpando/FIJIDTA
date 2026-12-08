@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the macro test compares against the original macro in history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - run: pytest -v --ignore=tests/golden
+
+  golden:
+    # Runs FIJIDTAcc headless in Fiji. Only runs once golden cases are committed.
+    if: hashFiles('tests/golden/data/**/expected.csv') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - name: Download Fiji
+        run: |
+          curl -fsSL -o fiji.zip https://downloads.imagej.net/fiji/latest/fiji-latest-linux64-jdk.zip \
+            || curl -fsSL -o fiji.zip https://downloads.imagej.net/fiji/latest/fiji-linux64.zip
+          unzip -q fiji.zip -d "$HOME"
+          exe=$(find "$HOME" -maxdepth 2 \( -name 'ImageJ-linux64' -o -name 'fiji-linux-x64' \) | head -1)
+          echo "FIJI_EXE=$exe" >> "$GITHUB_ENV"
+      - run: xvfb-run -a pytest -v tests/golden

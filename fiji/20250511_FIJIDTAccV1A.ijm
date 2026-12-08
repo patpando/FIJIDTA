@@ -15,44 +15,76 @@ If postprocessing is checked, then all the EBs will be saved with a big box (fun
 and saved in a stack. These stacks will have the EB in the center with its overlay selection. When prompted the user can change the quality of the EB.
 To customize parameters to a user's own lab, change intial variables in function getVar.
 For error handling, commented print statements can be uncommented */
-Dialog.create("Variables Used for Calculations");
-Dialog.addNumber("Width & height of EB box (microns) ", 8.5);
-Dialog.addNumber("Width of line for derivative threshold analysis (DTA) (microns) ", 0.85);
-Dialog.addNumber("Minimum radius of circle size (microns) ", 0.5);
-Dialog.addNumber("Amount of Z-axis microns checked for highest intensity slice (microns) ", 9);
-Dialog.addNumber("Width and height of big EB context box (Only used for post processing) (microns)", 50);
-Dialog.addNumber("Minimum selection area (pixels)", 1);
-Dialog.addSlider("Minimum circularity ((4*pi*Area)/Perimeter^2)", 0, 1, 0.5);
-Dialog.addNumber("DAPI channel", 2);
-Dialog.addNumber("Intensity threshold to exclude saturated data points", 4095);
-Dialog.addString("Everything after chosen character gets deleted from image title for table title", "_set");
-Dialog.addDirectory("Choose a file of images", ""); // User should choose a file with marked .tiff images
-Dialog.addDirectory("Choose a file to save images to", ""); // user is prompted to choose a file to save EB results table and EBbox images. User can make new file when prompted
-Dialog.addCheckbox("View manual segmentation options", false);
-Dialog.addCheckbox("Grayscale images", true);
-Dialog.addCheckbox("Table with double header", true);
-Dialog.addCheckbox("Images are premarked", true);
-Dialog.addCheckbox("Batch mode: Auto analyze an EB's quality", true);
-Dialog.addCheckbox("Post process results", true);
-Dialog.show();
-boxmicrons = Dialog.getNumber();
-lineWidth_um = Dialog.getNumber();
-minCirc_um = Dialog.getNumber();
-zVol_um = Dialog.getNumber();
-bigBoxmicrons = Dialog.getNumber();
-minAreaPixels = Dialog.getNumber();
-circularity = Dialog.getNumber();
-channel = Dialog.getNumber();
-saturated = Dialog.getNumber();
-letter = Dialog.getString();
-imgDir = Dialog.getString();
-saveImg = Dialog.getString();
-catchBadQManualSegment = Dialog.getCheckbox();
-gray = Dialog.getCheckbox();
-tableLabels = Dialog.getCheckbox();
-choice = Dialog.getCheckbox();
-batchMode = Dialog.getCheckbox();
-postProccRes = Dialog.getCheckbox();
+// Headless mode (added for the ebmn framework): if the macro is started with an argument string,
+// e.g. ImageJ --headless -batch FIJIDTAccV1A.ijm "imgDir=/data/in/;saveImg=/data/out/;boxmicrons=8.5",
+// settings are read from "key=value" pairs separated by ";" instead of the dialog boxes.
+// Keys use the same variable names as below; missing keys fall back to the dialog defaults.
+// Headless runs never ask questions: images must be premarked and quality is decided automatically.
+// The numeric behaviour of the analysis is identical in both modes.
+headlessArgs = getArgument();
+headless = (headlessArgs != "");
+if (headless) {
+	boxmicrons = parseFloat(argValue(headlessArgs, "boxmicrons", "8.5"));
+	lineWidth_um = parseFloat(argValue(headlessArgs, "lineWidth_um", "0.85"));
+	minCirc_um = parseFloat(argValue(headlessArgs, "minCirc_um", "0.5"));
+	zVol_um = parseFloat(argValue(headlessArgs, "zVol_um", "9"));
+	bigBoxmicrons = parseFloat(argValue(headlessArgs, "bigBoxmicrons", "50"));
+	minAreaPixels = parseFloat(argValue(headlessArgs, "minAreaPixels", "1"));
+	circularity = parseFloat(argValue(headlessArgs, "circularity", "0.5"));
+	channel = parseFloat(argValue(headlessArgs, "channel", "2"));
+	saturated = parseFloat(argValue(headlessArgs, "saturated", "4095"));
+	letter = argValue(headlessArgs, "letter", "_set");
+	imgDir = withTrailingSeparator(argValue(headlessArgs, "imgDir", ""));
+	saveImg = withTrailingSeparator(argValue(headlessArgs, "saveImg", ""));
+	if (imgDir == "" || saveImg == "") {
+		exit("Headless mode needs both imgDir and saveImg arguments");
+	}
+	catchBadQManualSegment = false;
+	gray = argBool(headlessArgs, "gray", true);
+	tableLabels = argBool(headlessArgs, "tableLabels", true);
+	choice = true; // images must be premarked
+	batchMode = true; // quality is decided automatically
+	postProccRes = argBool(headlessArgs, "postProccRes", true);
+} else {
+	Dialog.create("Variables Used for Calculations");
+	Dialog.addNumber("Width & height of EB box (microns) ", 8.5);
+	Dialog.addNumber("Width of line for derivative threshold analysis (DTA) (microns) ", 0.85);
+	Dialog.addNumber("Minimum radius of circle size (microns) ", 0.5);
+	Dialog.addNumber("Amount of Z-axis microns checked for highest intensity slice (microns) ", 9);
+	Dialog.addNumber("Width and height of big EB context box (Only used for post processing) (microns)", 50);
+	Dialog.addNumber("Minimum selection area (pixels)", 1);
+	Dialog.addSlider("Minimum circularity ((4*pi*Area)/Perimeter^2)", 0, 1, 0.5);
+	Dialog.addNumber("DAPI channel", 2);
+	Dialog.addNumber("Intensity threshold to exclude saturated data points", 4095);
+	Dialog.addString("Everything after chosen character gets deleted from image title for table title", "_set");
+	Dialog.addDirectory("Choose a file of images", ""); // User should choose a file with marked .tiff images
+	Dialog.addDirectory("Choose a file to save images to", ""); // user is prompted to choose a file to save EB results table and EBbox images. User can make new file when prompted
+	Dialog.addCheckbox("View manual segmentation options", false);
+	Dialog.addCheckbox("Grayscale images", true);
+	Dialog.addCheckbox("Table with double header", true);
+	Dialog.addCheckbox("Images are premarked", true);
+	Dialog.addCheckbox("Batch mode: Auto analyze an EB's quality", true);
+	Dialog.addCheckbox("Post process results", true);
+	Dialog.show();
+	boxmicrons = Dialog.getNumber();
+	lineWidth_um = Dialog.getNumber();
+	minCirc_um = Dialog.getNumber();
+	zVol_um = Dialog.getNumber();
+	bigBoxmicrons = Dialog.getNumber();
+	minAreaPixels = Dialog.getNumber();
+	circularity = Dialog.getNumber();
+	channel = Dialog.getNumber();
+	saturated = Dialog.getNumber();
+	letter = Dialog.getString();
+	imgDir = Dialog.getString();
+	saveImg = Dialog.getString();
+	catchBadQManualSegment = Dialog.getCheckbox();
+	gray = Dialog.getCheckbox();
+	tableLabels = Dialog.getCheckbox();
+	choice = Dialog.getCheckbox();
+	batchMode = Dialog.getCheckbox();
+	postProccRes = Dialog.getCheckbox();
+}
 upperBoundThresh = saturated; //Variables are the same value but are distinguished when called in the code for readability 
 Wbias = 0.25; // watershed bias: raise the circularity minimum for watershed by desired amount between 0-1
 gaussianSigma = 0; // If greater than 0, a gaussian blur is applied in the getArea function, to just the saved EB box
@@ -62,6 +94,10 @@ sortCoord = false; // set to true to sort coordinates from left to right rather 
 printStats = true; // print all good EB areas
 printIntensityValues = false; // print all good EB mean intensities
 createMaskTF = true;
+if (headless) {
+	skipPostProQuestions = true; // no user questions in headless mode
+	makeGraph = false;
+}
 
 //Manual selection options
 onlyUseUserMark = false; // All selections are made from the user mark
@@ -1687,4 +1723,29 @@ function createTableWLabels(image, letter) {
 	Table.update;
 	close();
 	return imgName; // Returns the name of the table. Created from title of first image in file directory
+}
+
+/* Headless mode helpers (ebmn framework). Read "key" from a "key=value;key=value" argument string.
+   Returns def if the key is missing. */
+function argValue(args, key, def) {
+	pairs = split(args, ";");
+	for (k = 0; k < pairs.length; k++) {
+		eq = indexOf(pairs[k], "=");
+		if (eq > 0 && String.trim(substring(pairs[k], 0, eq)) == key) {
+			return String.trim(substring(pairs[k], eq + 1));
+		}
+	}
+	return def;
+}
+
+function argBool(args, key, def) {
+	v = toLowerCase(argValue(args, key, "" + def));
+	return (v == "true" || v == "1" || v == "yes");
+}
+
+function withTrailingSeparator(path) {
+	if (path == "" || endsWith(path, "/") || endsWith(path, "\\")) {
+		return path;
+	}
+	return path + File.separator;
 }
